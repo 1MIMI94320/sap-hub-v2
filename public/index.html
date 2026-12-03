@@ -1,116 +1,355 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SAP Troubleshooting Hub — S/4HANA, Security, RFC, HANA &amp; iRPA</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAP Troubleshooting Hub</title>
+<style>
+  :root { --primary: #0070f2; --bg: #f5f6f7; --card: #ffffff; --text: #1d2d3e; --muted: #556b82; --border: #d9e0e6; }
+  * { box-sizing: border-box; font-family: "72", "Segoe UI", Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  .shell { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 0.75rem 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 10; flex-wrap: wrap; gap: 0.75rem; }
+  .shell-left { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .shell-title { font-weight: 700; font-size: 1.15rem; color: var(--primary); }
+  .shell-sub { color: var(--muted); font-size: 0.9rem; }
+  .shell-actions { display: flex; align-items: center; gap: 0.75rem; }
+  .lang-group { display: flex; border: 1px solid var(--primary); border-radius: 6px; overflow: hidden; }
+  .lang-btn { border: none; background: transparent; padding: 0.35rem 0.85rem; font-weight: 600; cursor: pointer; color: var(--primary); }
+  .lang-btn.active { background: var(--primary); color: #fff; }
+  .import-btn { border: 1px solid var(--border); background: #f8fafc; color: var(--text); padding: 0.38rem 0.85rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+  .import-btn:hover { background: #eef5fe; border-color: var(--primary); color: var(--primary); }
+  .toolbar { max-width: 1200px; margin: 1.25rem auto 0.75rem; padding: 0 1.5rem; display: flex; gap: 0.75rem; align-items: center; }
+  .search { width: 100%; padding: 0.65rem 1rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #fff; }
+  .status-pill { font-size: 0.82rem; color: var(--muted); white-space: nowrap; background: #fff; border: 1px solid var(--border); padding: 0.55rem 0.85rem; border-radius: 8px; }
+  .tabs { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tab { padding: 0.75rem 1.1rem; border: none; background: transparent; cursor: pointer; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .main { max-width: 1200px; margin: 1.25rem auto; padding: 0 1.5rem; display: grid; grid-template-columns: 1fr; gap: 1.25rem; }
+  .main.split { grid-template-columns: 1.3fr 1fr; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+  th { background: #fafbfc; color: var(--muted); font-weight: 600; }
+  tr.row { cursor: pointer; }
+  tr.row:hover { background: #eef5fe; }
+  .code { font-weight: 700; color: var(--primary); }
+  .detail { padding: 1.25rem; display: none; }
+  .detail.open { display: block; }
+  .detail-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; margin-bottom: 1rem; }
+  .btn { padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid var(--primary); background: var(--primary); color: #fff; font-weight: 600; cursor: pointer; }
+  .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); margin-left: 0.4rem; }
+  .steps { white-space: pre-line; line-height: 1.6; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid var(--border); }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: #1d2d3e; color: #fff; padding: 0.7rem 1.2rem; border-radius: 8px; opacity: 0; transition: 0.25s; pointer-events: none; z-index: 30; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 850px) { .main.split { grid-template-columns: 1fr; } }
+</style>
 </head>
 <body>
-  <div class="top-bar">
-    <span id="totalBadge" class="badge-count">0 fiches</span>
-    <div class="lang-switch">
-      <button type="button" id="btnFr" class="lang-btn active" onclick="setLang('fr')">FR</button>
-      <button type="button" id="btnEn" class="lang-btn" onclick="setLang('en')">EN</button>
+<header class="shell">
+  <div class="shell-left">
+    <span class="shell-title">SAP Troubleshooting Hub</span>
+    <span class="shell-sub" id="subTitle"></span>
+  </div>
+  <div class="shell-actions">
+    <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="handleJsonUpload(event)" />
+    <button class="import-btn" id="importBtn" onclick="document.getElementById('jsonFileInput').click()"></button>
+    <div class="lang-group">
+      <button class="lang-btn" id="btn-fr" onclick="setLang('fr')">FR</button>
+      <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
     </div>
   </div>
+</header>
 
-  <header class="shellbar">
-    <div class="shell-title">
-      <strong>SAP Troubleshooting Hub</strong>
-      <span data-i18n="subtitle">S/4HANA, Sécurité, RFC, HANA, STMS, SM37 &amp; Diagnostics iRPA</span>
-    </div>
-    <div class="shell-actions">
-      <button type="button" class="nav-link" onclick="openModal('proModal', 'proPwdInput')" data-i18n="proAccess">Accès Pro</button>
-      <button type="button" class="nav-link" onclick="openModal('adminModal', 'adminPwdInput')" data-i18n="adminAccess">Administration</button>
-    </div>
-  </header>
+<div class="toolbar">
+  <input class="search" id="searchInput" oninput="render()" />
+  <span class="status-pill" id="dataStatus"></span>
+</div>
 
-  <main class="main-wrap">
-    <div id="adminBanner" class="admin-banner" style="display:none">
-      <span>🛠️ <strong data-i18n="adminActive">Mode Administration actif</strong></span>
-      <div class="admin-btns">
-        <label class="btn btn-primary" style="cursor:pointer">
-          📥 <span data-i18n="importBtn">Importer CSV / JSON</span>
-          <input type="file" id="importFile" accept=".csv,.json" onchange="handleImport(event)" hidden>
-        </label>
-        <button type="button" class="btn btn-secondary" onclick="logoutAdmin()" data-i18n="logoutBtn">Quitter Admin</button>
-      </div>
-    </div>
+<nav class="tabs" id="tabBar"></nav>
 
-    <div class="search-box">
-      <span>🔍</span>
-      <input id="searchInput" type="text" data-i18n-ph="searchPh" placeholder="Filtrer par code, transaction, symptôme ou note SAP..." oninput="resetAndRender()">
-      <button type="button" id="micBtn" class="mic-btn" onclick="startVoiceSearch()">🎤 <span id="micLabel" data-i18n="micSpeak">Parler</span></button>
-    </div>
-    <div id="voiceStatus" class="voice-status"></div>
-
-    <nav class="tabs-bar" id="tabsBar">
-      <button type="button" class="fiori-tab active" data-silo="all" onclick="selectSilo('all', this)"><span data-i18n="siloAll">Tous</span> (<span id="cnt-all">0</span>)</button>
-      <button type="button" class="fiori-tab" data-silo="s4" onclick="selectSilo('s4', this)">SAP S/4HANA (<span id="cnt-s4">0</span>)</button>
-      <button type="button" class="fiori-tab" data-silo="basis" onclick="selectSilo('basis', this)">NetWeaver &amp; Basis (<span id="cnt-basis">0</span>)</button>
-      <button type="button" class="fiori-tab" data-silo="sec" onclick="selectSilo('sec', this)">SAP Security (<span id="cnt-sec">0</span>)</button>
-      <button type="button" class="fiori-tab" data-silo="irpa" onclick="selectSilo('irpa', this)">SAP BTP &amp; iRPA (<span id="cnt-irpa">0</span>)</button>
-    </nav>
-
-    <div class="fcl-grid" id="fclGrid">
-      <div class="card">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:26%" data-i18n="colCode">Code / Composant</th>
-              <th style="width:36%" data-i18n="colCause">Symptôme / Cause</th>
-              <th style="width:38%" data-i18n="colAction">Action immédiate</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody">
-            <tr><td colspan="3" class="empty-cell" data-i18n="loading">Chargement des diagnostics SAP...</td></tr>
-          </tbody>
-        </table>
-        <div class="pagination" id="paginationBar"></div>
-      </div>
-
-      <aside class="card detail-card" id="detailPane" style="display:none">
-        <div class="detail-head">
-          <strong id="detailTitle" class="code-link"></strong>
-          <div style="display:flex;gap:8px">
-            <button type="button" class="btn btn-primary" id="copyBtn" onclick="copyProcedure()" data-i18n="copyBtn">📋 Copier</button>
-            <button type="button" class="btn btn-secondary" onclick="closeDetail()">✕</button>
-          </div>
-        </div>
-        <div class="detail-body">
-          <div class="pill" id="detailMeta"></div>
-          <p><strong data-i18n="lblCause">Cause :</strong> <span id="detailCause"></span></p>
-          <h4 data-i18n="stepsTitle">Étapes de résolution :</h4>
-          <div id="detailSteps" class="steps-box"></div>
-          <pre id="detailSnippet" style="display:none"></pre>
-        </div>
-      </aside>
-    </div>
-  </main>
-
-  <div id="proModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
-    <div class="modal-box">
-      <h3>SAP Troubleshooting Hub Pro</h3>
-      <input type="password" id="proPwdInput" onkeydown="if(event.key==='Enter')verifyPro()" data-i18n-ph="proCodePh" placeholder="Code Pro (ex: SAP-PRO-2027)">
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('proModal').style.display='none'" data-i18n="cancelBtn">Annuler</button>
-        <button type="button" class="btn btn-primary" onclick="verifyPro()" data-i18n="activateBtn">Activer</button>
-      </div>
-    </div>
+<div class="main" id="mainGrid">
+  <div class="card">
+    <table>
+      <thead><tr><th id="thCode"></th><th id="thCause"></th><th id="thAction"></th></tr></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
   </div>
-
-  <div id="adminModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
-    <div class="modal-box">
-      <h3>Administration SAP Hub</h3>
-      <input type="password" id="adminPwdInput" onkeydown="if(event.key==='Enter')verifyAdmin()" placeholder="Mot de passe Admin">
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('adminModal').style.display='none'" data-i18n="cancelBtn">Annuler</button>
-        <button type="button" class="btn btn-primary" onclick="verifyAdmin()" data-i18n="activateBtn">Activer</button>
+  <div class="card detail" id="detailPane">
+    <div class="detail-head">
+      <strong id="detCode" style="font-size:1.1rem;color:#0070f2;"></strong>
+      <div>
+        <button class="btn" id="copyBtn" onclick="copyProc()"></button>
+        <button class="btn btn-ghost" onclick="closeDetail()">✕</button>
       </div>
     </div>
+    <p><strong id="lblTcodes"></strong>: <span id="detTcodes"></span></p>
+    <h4 id="lblSteps"></h4>
+    <div class="steps" id="detSteps"></div>
   </div>
+</div>
 
-  <script src="app.js"></script>
+<div class="toast" id="toast"></div>
+
+<script>
+const UI = {
+  fr: {
+    sub: "Diagnostic S/4HANA, Sécurité, RFC, HANA, Transports & iRPA",
+    search: "Filtrer par code, transaction ou symptôme (ex: TIME_OUT, SU53, SM58)...",
+    importBtn: "📂 Importer backup JSON",
+    tabs: {
+      st22: "Dumps ABAP (ST22)",
+      sec: "Sécurité (SU53 / SM20)",
+      rfc: "Interfaces RFC (SM58 / SMQ1)",
+      hana: "HANA & Perf (ST05)",
+      stms: "Transports (STMS)",
+      sm37: "Jobs (SM37)",
+      irpa: "Automatisation (iRPA)"
+    },
+    thCode: "Code / Transaction", thCause: "Cause principale", thAction: "Action immédiate",
+    copy: "Copier la procédure", copied: "Procédure copiée dans le presse-papiers !",
+    tcodes: "Transactions clés / Composant", steps: "Étapes de diagnostic",
+    empty: "Aucune fiche correspondante.",
+    loadedToast: "fiches importées avec succès !"
+  },
+  en: {
+    sub: "S/4HANA, Security, RFC, HANA, Transports & iRPA Diagnostics",
+    search: "Filter by code, transaction or symptom (e.g., TIME_OUT, SU53, SM58)...",
+    importBtn: "📂 Import JSON Backup",
+    tabs: {
+      st22: "ABAP Dumps (ST22)",
+      sec: "Security (SU53 / SM20)",
+      rfc: "RFC Interfaces (SM58 / SMQ1)",
+      hana: "HANA & Perf (ST05)",
+      stms: "Transports (STMS)",
+      sm37: "Jobs (SM37)",
+      irpa: "Automation (iRPA)"
+    },
+    thCode: "Code / Transaction", thCause: "Primary Cause", thAction: "Immediate Action",
+    copy: "Copy Procedure", copied: "Procedure copied to clipboard!",
+    tcodes: "Key Transactions / Component", steps: "Diagnostic Steps",
+    empty: "No matching diagnostics found.",
+    loadedToast: "records imported successfully!"
+  }
+};
+
+const DEFAULT_DATA = [
+  { cat: "st22", code: "TIME_OUT", tcodes: "ST22, ST05, RZ11, SM36",
+    fr: { cause: "Dépassement du temps d'exécution dialogue (max_runtime)", action: "Optimiser le SQL via ST05 ou planifier en arrière-plan (SM36)", steps: "1. Ouvrir ST22 et noter le programme et la ligne exacte.\n2. Lancer ST05 (SQL Trace) pour identifier les SELECT sans index.\n3. Vérifier rdisp/scheduler/prio_high/max_runtime dans RZ11.\n4. Planifier en arrière-plan via SM36 si nécessaire." },
+    en: { cause: "Dialog runtime limit exceeded (max_runtime)", action: "Optimize SQL via ST05 or schedule background job (SM36)", steps: "1. Open ST22 and note the exact program and line.\n2. Run ST05 (SQL Trace) to pinpoint expensive SELECT statements.\n3. Check rdisp/scheduler/prio_high/max_runtime in RZ11.\n4. Schedule in background via SM36 if needed." }
+  },
+  { cat: "st22", code: "TSV_TNEW_PAGE_ALLOC_FAILED", tcodes: "ST22, ST02, SE38",
+    fr: { cause: "Saturation mémoire étendue/heap par une table interne volumineuse", action: "Ajouter des clauses WHERE sélectives ou traiter par paquets", steps: "1. Vérifier dans ST22 la section Memory consumption (EM vs Heap).\n2. Contrôler l'état global de la mémoire via ST02.\n3. Utiliser SELECT ... PACKAGE SIZE." },
+    en: { cause: "Extended/heap memory exhausted by massive internal table", action: "Add selective WHERE clauses or process in chunks", steps: "1. Check Memory consumption (EM vs Heap) in ST22.\n2. Review overall memory buffers in ST02.\n3. Refactor queries using SELECT ... PACKAGE SIZE." }
+  },
+  { cat: "hana", code: "HANA OOM (Out of Memory)", tcodes: "DBACOCKPIT, M_EXPENSIVE_STATEMENTS",
+    fr: { cause: "Saturation mémoire SAP HANA", action: "Analyser la trace OOM et limiter le volume de données interrogées", steps: "1. Vérifier les traces OOM dans DBACOCKPIT.\n2. Identifier les requêtes coûteuses via M_EXPENSIVE_STATEMENTS.\n3. Optimiser les vues CDS ou la logique ABAP." },
+    en: { cause: "SAP HANA Memory Exhaustion", action: "Analyze OOM trace and limit queried data volume", steps: "1. Check OOM traces in DBACOCKPIT.\n2. Identify expensive queries via M_EXPENSIVE_STATEMENTS.\n3. Optimize CDS views or ABAP logic." }
+  },
+  { cat: "sm37", code: "SM12 Lock Overflow", tcodes: "SM12, SM04, SM66",
+    fr: { cause: "Table ou document bloqué par un processus (SM12)", action: "Vérifier la session dans SM12 / SM04 avant suppression", steps: "1. Ouvrir SM12 et rechercher le verrou.\n2. Vérifier dans SM04 / SM66 si la session est active.\n3. Supprimer uniquement les verrous orphelins." },
+    en: { cause: "Table or document locked by another process (SM12)", action: "Verify session in SM12 / SM04 before deleting lock", steps: "1. Open SM12 and search lock entries.\n2. Check SM04 / SM66 to see if session is active.\n3. Only delete orphaned lock entries." }
+  },
+  { cat: "sec", code: "SU53 / STAUTHTRACE", tcodes: "SU53, STAUTHTRACE, ST01, PFCG",
+    fr: { cause: "Affiche uniquement le dernier contrôle d'autorisation échoué", action: "Exécuter immédiatement ; utiliser STAUTHTRACE si complexe", steps: "1. Exécuter /nSU53 juste après le blocage.\n2. Activer STAUTHTRACE pour l'ID utilisateur si besoin.\n3. Ajuster le rôle dans PFCG (RC=4 ou RC=12)." },
+    en: { cause: "Displays only the last failed authorization check", action: "Run immediately; use STAUTHTRACE for complex flows", steps: "1. Run /nSU53 immediately after the error.\n2. Activate STAUTHTRACE for the user ID if needed.\n3. Update role in PFCG (RC=4 or RC=12)." }
+  },
+  { cat: "sec", code: "/IWFND/ERROR_LOG", tcodes: "/IWFND/ERROR_LOG, /IWFND/CACHE_CLEANUP",
+    fr: { cause: "Erreur OData / Fiori (403 Forbidden) au chargement d'une tuile", action: "Vérifier /IWFND/ERROR_LOG et S_SERVICE / IWSV", steps: "1. Lancer /n/IWFND/ERROR_LOG sur le Gateway.\n2. Vérifier S_SERVICE et le hash IWSV.\n3. Vider les caches via /IWFND/CACHE_CLEANUP." },
+    en: { cause: "OData / Fiori error (403 Forbidden) loading tile", action: "Check /IWFND/ERROR_LOG and S_SERVICE / IWSV", steps: "1. Open /n/IWFND/ERROR_LOG on Gateway.\n2. Verify S_SERVICE and IWSV hash.\n3. Clear caches via /IWFND/CACHE_CLEANUP." }
+  },
+  { cat: "rfc", code: "SM58 (tRFC)", tcodes: "SM58, SM59",
+    fr: { cause: "Appels tRFC asynchrones en échec", action: "Lire le texte d'état et relancer via F6 (Exécuter LUW)", steps: "1. Ouvrir SM58 et lire le Texte d'état.\n2. Tester la destination dans SM59.\n3. Appuyer sur F6 dans SM58 pour retraiter." },
+    en: { cause: "Failed asynchronous tRFC calls", action: "Check status text and reprocess via F6 (Execute LUW)", steps: "1. Open SM58 and inspect Status Text.\n2. Test destination in SM59.\n3. Press F6 in SM58 to re-execute." }
+  },
+  { cat: "rfc", code: "SMQ1 / SMQ2 (qRFC)", tcodes: "SMQ1, SMQ2, SMQS, SMQR",
+    fr: { cause: "Files qRFC bloquées en statut SYSFAIL ou STOP", action: "Double-cliquer sur la file et vérifier SMQS / SMQR", steps: "1. Ouvrir SMQ1 (sortant) ou SMQ2 (entrant).\n2. Double-cliquer sur la file SYSFAIL.\n3. Vérifier l'enregistrement dans SMQS / SMQR." },
+    en: { cause: "qRFC queues stuck in SYSFAIL or STOP status", action: "Double-click queue and verify SMQS / SMQR", steps: "1. Open SMQ1 (outbound) or SMQ2 (inbound).\n2. Double-click SYSFAIL queue.\n3. Check registration in SMQS / SMQR." }
+  },
+  { cat: "rfc", code: "IDoc Error (BD87 / WE02)", tcodes: "BD87, WE02, WE05",
+    fr: { cause: "IDoc bloqué en statut 51 ou 64", action: "Inspecter dans WE02 et retraiter via BD87", steps: "1. Ouvrir WE02 et lire le message d'erreur.\n2. Corriger la donnée métier.\n3. Retraiter dans BD87." },
+    en: { cause: "IDoc stuck in status 51 or 64", action: "Inspect in WE02 and reprocess via BD87", steps: "1. Open WE02 and read error message.\n2. Fix business data.\n3. Reprocess in BD87." }
+  },
+  { cat: "stms", code: "STMS Import Error (RC=8 / RC=12)", tcodes: "STMS, SE09, SM37 (RDDIMPDP)",
+    fr: { cause: "Erreur d'objet manquant ou job RDDIMPDP arrêté lors du transport", action: "Vérifier le journal d'import STMS et relancer RDDIMPDP", steps: "1. Ouvrir STMS > File d'import > Journaux de transport.\n2. Vérifier le code retour (RC=8 objet dépendant, RC=12 erreur système).\n3. Contrôler le job RDDIMPDP dans SM37 (client 000)." },
+    en: { cause: "Missing dependent object or stopped RDDIMPDP job during transport", action: "Check STMS import log and restart RDDIMPDP", steps: "1. Open STMS > Import Queue > Transport Logs.\n2. Check return code (RC=8 dependent object, RC=12 system error).\n3. Verify RDDIMPDP job in SM37 (client 000)." }
+  },
+  { cat: "irpa", code: "Desktop Agent", tcodes: "Cloud Factory, Services.msc",
+    fr: { cause: "L'agent Desktop ne répond pas ou est déconnecté", action: "Vérifier le statut Idle (vert) et le tenant BTP", steps: "1. Cliquer sur Desktop Agent dans la barre des tâches.\n2. Vérifier le statut Idle (vert).\n3. Redémarrer le service Windows SAP Desktop Agent." },
+    en: { cause: "Desktop Agent unresponsive or disconnected", action: "Verify Idle (green) status and BTP tenant", steps: "1. Click Desktop Agent in system tray.\n2. Confirm Idle (green) status.\n3. Restart SAP Desktop Agent Windows service." }
+  },
+  { cat: "irpa", code: "GUI Scripting (RZ11)", tcodes: "RZ11 (sapgui/user_scripting)",
+    fr: { cause: "Échec de reconnaissance UI SAP GUI", action: "Vérifier sapgui/user_scripting = TRUE dans RZ11", steps: "1. Lancer RZ11 et vérifier sapgui/user_scripting = TRUE.\n2. Vérifier les options SAP GUI côté client." },
+    en: { cause: "SAP GUI UI recognition failure", action: "Confirm sapgui/user_scripting = TRUE in RZ11", steps: "1. Run RZ11 and confirm sapgui/user_scripting = TRUE.\n2. Check client-side SAP GUI Options." }
+  }
+];
+
+let DATA = [...DEFAULT_DATA];
+let lang = localStorage.getItem("sap_hub_lang") || "fr";
+let activeTab = "st22";
+let selectedItem = null;
+
+function classifyRecord(raw) {
+  if (raw.cat && UI.fr.tabs[raw.cat]) return raw.cat;
+  const blob = [raw.composant, raw.section, raw.titre, raw.code_erreur, raw.code, raw.cause].join(" ").toLowerCase();
+  if (/st05|st12|planviz|hana|hdb|acdoca|matdoc|index|performance|oom/.test(blob)) return "hana";
+  if (/stms|se09|se10|rddimpdp|transport|import/.test(blob)) return "stms";
+  if (/sm37|sm36|sm50|sm21|sm12|batch|job/.test(blob)) return "sm37";
+  if (/irpa|desktop agent|desktop studio|cloud factory|build process/.test(blob)) return "irpa";
+  if (/secu|sécu|su53|sm20|pfcg|su01|iwfnd|ssl|tls|snc|autorisation/.test(blob)) return "sec";
+  if (/rfc|sm58|smq1|smq2|sm59|idoc|bd87|we02/.test(blob)) return "rfc";
+  return "st22";
+}
+
+function normalizeRecord(raw) {
+  if (raw.fr && raw.en && raw.code) return { ...raw, cat: classifyRecord(raw) };
+  const code = raw.code_erreur || raw.code || raw.titre || "SAP-DIAG";
+  const tcodes = raw.composant || raw.tcodes || raw.section || "S/4HANA";
+  const frCause = raw.cause || raw.symptome || raw.titre || "";
+  const frSteps = raw.resolution || raw.steps || "";
+  const frAction = frSteps.split("\n")[0] || frCause;
+  const enCause = raw.cause_en || raw.titre_en || frCause;
+  const enSteps = raw.resolution_en || frSteps;
+  const enAction = enSteps.split("\n")[0] || enCause;
+  return {
+    cat: classifyRecord(raw),
+    code,
+    tcodes,
+    fr: { cause: frCause, action: frAction, steps: frSteps },
+    en: { cause: enCause, action: enAction, steps: enSteps }
+  };
+}
+
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 2800);
+}
+
+function handleJsonUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      const list = Array.isArray(parsed) ? parsed : (parsed.guides || parsed.data || []);
+      if (!Array.isArray(list) || !list.length) throw new Error("Format invalide");
+      DATA = list.map(normalizeRecord);
+      closeDetail();
+      render();
+      showToast(`${DATA.length} ${UI[lang].loadedToast}`);
+    } catch (err) {
+      alert("Erreur de lecture du fichier JSON : " + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+async function tryLoadApi() {
+  try {
+    const res = await fetch("/api/guides");
+    if (!res.ok) return;
+    const list = await res.json();
+    if (Array.isArray(list) && list.length > 0) {
+      DATA = list.map(normalizeRecord);
+      render();
+    }
+  } catch (e) {
+    // Mode hors-ligne / local : conserve DEFAULT_DATA ou l'import JSON
+  }
+}
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem("sap_hub_lang", l);
+  document.getElementById("btn-fr").classList.toggle("active", l === "fr");
+  document.getElementById("btn-en").classList.toggle("active", l === "en");
+  render();
+}
+
+function selectTab(t) {
+  activeTab = t;
+  closeDetail();
+  render();
+}
+
+function openDetail(item) {
+  selectedItem = item;
+  document.getElementById("mainGrid").classList.add("split");
+  document.getElementById("detailPane").classList.add("open");
+  renderDetail();
+}
+
+function closeDetail() {
+  selectedItem = null;
+  document.getElementById("mainGrid").classList.remove("split");
+  document.getElementById("detailPane").classList.remove("open");
+}
+
+function renderDetail() {
+  if (!selectedItem) return;
+  const t = UI[lang];
+  document.getElementById("detCode").textContent = selectedItem.code;
+  document.getElementById("copyBtn").textContent = t.copy;
+  document.getElementById("lblTcodes").textContent = t.tcodes;
+  document.getElementById("detTcodes").textContent = selectedItem.tcodes;
+  document.getElementById("lblSteps").textContent = t.steps;
+  document.getElementById("detSteps").textContent = selectedItem[lang].steps;
+}
+
+function copyProc() {
+  if (!selectedItem) return;
+  const t = UI[lang];
+  const txt = `=== ${selectedItem.code} ===\n${t.tcodes}: ${selectedItem.tcodes}\n\n${t.steps}:\n${selectedItem[lang].steps}`;
+  navigator.clipboard.writeText(txt).then(() => showToast(t.copied));
+}
+
+function render() {
+  const t = UI[lang];
+  document.getElementById("subTitle").textContent = "— " + t.sub;
+  document.getElementById("searchInput").placeholder = t.search;
+  document.getElementById("importBtn").textContent = t.importBtn;
+  document.getElementById("thCode").textContent = t.thCode;
+  document.getElementById("thCause").textContent = t.thCause;
+  document.getElementById("thAction").textContent = t.thAction;
+  document.getElementById("dataStatus").textContent = `${DATA.length} fiches`;
+
+  const tabBar = document.getElementById("tabBar");
+  tabBar.innerHTML = Object.keys(t.tabs).map(k => {
+    const cnt = DATA.filter(d => d.cat === k).length;
+    return `<button class="tab ${activeTab === k ? 'active' : ''}" onclick="selectTab('${k}')">${t.tabs[k]} (${cnt})</button>`;
+  }).join("");
+
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const rows = DATA.filter(d => {
+    const matchCat = q ? true : d.cat === activeTab;
+    const matchQ = !q ||
+      d.code.toLowerCase().includes(q) ||
+      d.tcodes.toLowerCase().includes(q) ||
+      d[lang].cause.toLowerCase().includes(q) ||
+      d[lang].action.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  const tbody = document.getElementById("tableBody");
+  tbody.innerHTML = "";
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#556b82;padding:24px;">${t.empty}</td></tr>`;
+  } else {
+    rows.slice(0, 250).forEach(item => {
+      const tr = document.createElement("tr");
+      tr.className = "row";
+      tr.onclick = () => openDetail(item);
+      tr.innerHTML = `<td class="code">${item.code}</td><td>${item[lang].cause}</td><td>${item[lang].action}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  renderDetail();
+}
+
+setLang(lang);
+tryLoadApi();
+</script>
 </body>
 </html>
