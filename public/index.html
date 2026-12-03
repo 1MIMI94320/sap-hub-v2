@@ -339,3 +339,149 @@
       document.getElementById('kpiGrid').innerHTML = `<div class="kpi-tile ${!prev ? 'active' : ''}" onclick="selectKpi('')"><span class="kpi-name">${lang === 'en' ? 'All' : 'Tous'}</span><span class="kpi-val">${allGuides.length}</span></div>` +
         topComps.map(([name, cnt]) => `<div class="kpi-tile ${prev === name ? 'active' : ''}" onclick="selectKpi('${esc(name)}')"><span class="kpi-name">${esc(name)}</span><span class="kpi-val">${cnt}</span></div>`).join('');
     }
+    function renderGuides() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const comp = document.getElementById('compSelect').value;
+      const filtered = allGuides.filter(g => (!q && currentSilo !== 'all' ? getSilo(g) === currentSilo : true) && (!comp || g.composant === comp) && (!q || [g.id, g.composant, g.titre, g.code_erreur, g.symptome, g.cause, g.sap_notes].some(v => v && String(v).toLowerCase().includes(q))));
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const items = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+      const list = document.getElementById('guidesList');
+      list.innerHTML = !items.length ? `<div class="card" style="text-align:center;color:var(--sap-muted)">${lang === 'en' ? 'No matching guide found.' : 'Aucune fiche trouvée.'}</div>` : items.map(g => {
+        const vCount = (Number(g.votes) || 0) + (localVotes[g.id] ? 1 : 0);
+        return `
+        <article class="guide-card" id="fiche-${esc(g.id)}">
+          <div class="guide-top">
+            <div class="badges"><span class="b-comp">${esc(g.composant)} (${esc(g.section)})</span>${g.code_erreur ? `<span class="b-code">${esc(g.code_erreur)}</span>` : ''}${g.sap_notes ? `<span class="b-tip">SAP Note : ${esc(g.sap_notes)}</span>` : ''}</div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-secondary" onclick="voteGuide('${esc(g.id)}')">👍 ${vCount}</button>
+              <button type="button" class="btn btn-secondary" onclick="copyLink('${esc(g.id)}')">🔗 ${lang === 'en' ? 'Link' : 'Lien'}</button>
+              <button type="button" class="btn btn-secondary" onclick="copyText('${esc(g.id)}')">📋 ${lang === 'en' ? 'Copy' : 'Copier'}</button>
+            </div>
+          </div>
+          <h3 class="guide-title">${esc(tr(g.titre))}</h3>
+          <div class="guide-meta"><strong>${lang === 'en' ? 'Symptom' : 'Symptôme'} :</strong> ${esc(tr(g.symptome))} — <strong>Cause :</strong> ${esc(tr(g.cause))}</div>
+          <div class="guide-res ${g.locked ? 'locked' : ''}">${esc(tr(g.resolution))}</div>
+          ${g.code_snippet && !g.locked ? `<pre>${esc(g.code_snippet)}</pre>` : ''}
+        </article>`;
+      }).join('');
+      document.getElementById('paginationBar').innerHTML = `<span>${filtered.length} ${lang === 'en' ? 'guides' : 'fiches'} — Page ${currentPage} / ${totalPages}</span><div style="display:flex;gap:8px"><button type="button" class="btn" ${currentPage <= 1 ? 'disabled' : ''} onclick="currentPage--;renderGuides()">◀</button><button type="button" class="btn" ${currentPage >= totalPages ? 'disabled' : ''} onclick="currentPage++;renderGuides()">▶</button></div>`;
+    }
+
+    function voteGuide(id) {
+      if (localVotes[id]) return showToast(lang === 'en' ? 'Already voted!' : 'Vote déjà enregistré !');
+      localVotes[id] = true;
+      localStorage.setItem('sap_hub_votes', JSON.stringify(localVotes));
+      renderGuides();
+      showToast(lang === 'en' ? '👍 Vote recorded!' : '👍 Vote enregistré !');
+    }
+
+    function copyLink(id) {
+      const url = `${location.origin}${location.pathname}#fiche-${id}`;
+      navigator.clipboard.writeText(url);
+      showToast(lang === 'en' ? '🔗 Direct link copied!' : '🔗 Lien direct copié !');
+    }
+
+    function copyText(id) {
+      const g = allGuides.find(x => String(x.id) === String(id));
+      if (!g) return;
+      navigator.clipboard.writeText(`${g.titre}\n\n${g.resolution}`);
+      showToast(lang === 'en' ? '📋 Resolution copied!' : '📋 Résolution copiée !');
+    }
+
+    function startVoice() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return alert('Recherche vocale non supportée.'); const rec = new SR(); rec.lang = lang === 'en' ? 'en-US' : 'fr-FR'; rec.onresult = e => { document.getElementById('searchInput').value = e.results[0][0].transcript.trim(); currentPage = 1; renderGuides(); }; rec.start(); }
+
+    function parseCsv(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      const sep = lines[0].includes(';') ? ';' : ',';
+      const out = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+        if (cols.length >= 4) out.push({ id: cols[0], composant: cols[1], section: cols[2], titre: cols[3], code_erreur: cols[4] || null, symptome: cols[5] || '', cause: cols[6] || '', resolution: cols[7] || '', sap_notes: cols[8] || null });
+      }
+      return out;
+    }
+
+    async function handleLocalFile(event) { const f = event.target.files[0]; if (!f) return; const txt = await f.text(); allGuides = f.name.endsWith('.json') ? JSON.parse(txt) : parseCsv(txt); updateStatsAndComps(); renderGuides(); showToast(`✅ ${allGuides.length} fiches chargées !`); }
+
+    async function verifyPro() {
+      const pwd = document.getElementById('proPwdInput').value.trim();
+      const r = await fetch('/api/pro/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pwd }) });
+      if (r.ok) { proPwd = pwd; localStorage.setItem('sap_hub_pro', pwd); document.getElementById('proCodeModal').style.display = 'none'; loadGuides(); showToast('✅ Accès Pro activé !'); } else alert('Code Pro invalide.');
+    }
+
+    async function loginAdmin() {
+      const pwd = document.getElementById('adminPwdInput').value.trim();
+      const r = await fetch('/api/admin/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pwd }) });
+      if (r.ok) { adminPwd = pwd; localStorage.setItem('sap_hub_admin', pwd); document.getElementById('adminLoginCard').style.display = 'none'; document.getElementById('adminPanel').style.display = 'block'; loadGuides(); } else alert('Mot de passe Admin invalide.');
+    }
+
+    function logoutAdmin() { adminPwd = ''; localStorage.removeItem('sap_hub_admin'); document.getElementById('adminPanel').style.display = 'none'; document.getElementById('adminLoginCard').style.display = 'block'; loadGuides(); }
+
+    async function addSingleGuide() {
+      const item = {
+        id: document.getElementById('newId').value.trim(),
+        composant: document.getElementById('newComp').value.trim() || 'NetWeaver & Basis',
+        section: document.getElementById('newSec').value.trim() || '1.0',
+        code_erreur: document.getElementById('newCode').value.trim() || null,
+        titre: document.getElementById('newTitle').value.trim(),
+        sap_notes: document.getElementById('newNotes').value.trim() || null,
+        symptome: document.getElementById('newSymp').value.trim(),
+        cause: document.getElementById('newCause').value.trim(),
+        resolution: document.getElementById('newRes').value.trim()
+      };
+      if (!item.id || !item.titre || !item.resolution) return alert('Renseignez au minimum ID, Titre et Résolution.');
+      const r = await fetch('/api/guides/import', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPwd }, body: JSON.stringify({ guides: [item] }) });
+      if (r.ok) { showToast('✅ Fiche enregistrée dans Neon !'); loadGuides(); } else alert('Erreur enregistrement.');
+    }
+
+    async function handleDbImport(event) {
+      const f = event.target.files[0]; if (!f) return;
+      const txt = await f.text();
+      const list = f.name.endsWith('.json') ? JSON.parse(txt) : parseCsv(txt);
+      const status = document.getElementById('importStatus');
+      let done = 0;
+      for (let i = 0; i < list.length; i += 500) {
+        const chunk = list.slice(i, i + 500);
+        const r = await fetch('/api/guides/import', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPwd }, body: JSON.stringify({ guides: chunk }) });
+        if (!r.ok) { status.textContent = 'Erreur lors de l’importation.'; return; }
+        done += chunk.length;
+        status.textContent = `Importation en cours : ${done} / ${list.length} fiches...`;
+      }
+      status.textContent = `✅ ${done} fiches enregistrées dans PostgreSQL Neon !`;
+      loadGuides();
+    }
+
+    function exportCsv() {
+      const header = 'ID;Composant;Section;Titre;Code;Symptome;Cause;Resolution;Notes';
+      const rows = allGuides.map(g => [g.id, g.composant, g.section, g.titre, g.code_erreur, g.symptome, g.cause, g.resolution, g.sap_notes].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'export_sap_hub.csv';
+      a.click();
+    }
+
+    async function loadGuides() {
+      try {
+        const headers = {};
+        if (proPwd) headers['x-pro-password'] = proPwd;
+        if (adminPwd) headers['x-admin-password'] = adminPwd;
+        const r = await fetch('/api/guides', { headers });
+        const data = await r.json();
+        allGuides = Array.isArray(data) && data.length ? data : FALLBACK_GUIDES;
+      } catch { allGuides = FALLBACK_GUIDES; }
+      if (proPwd || adminPwd) document.getElementById('proBanner').style.display = 'none';
+      if (adminPwd) { document.getElementById('adminLoginCard').style.display = 'none'; document.getElementById('adminPanel').style.display = 'block'; }
+      updateStatsAndComps();
+      setLang(lang);
+      if (location.hash.startsWith('#fiche-')) {
+        const targetId = decodeURIComponent(location.hash.replace('#fiche-', ''));
+        document.getElementById('searchInput').value = targetId;
+        renderGuides();
+      }
+    }
+
+    loadGuides();
+  </script>
+</body>
+</html>
