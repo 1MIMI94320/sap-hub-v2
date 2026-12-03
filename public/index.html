@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAP Troubleshooting Hub — S/4HANA, Security, RFC, HANA &amp; iRPA</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="top-bar">
+    <span id="totalBadge" class="badge-count">0 fiches</span>
+    <div class="lang-switch">
+      <button type="button" id="btnFr" class="lang-btn active" onclick="setLang('fr')">FR</button>
+      <button type="button" id="btnEn" class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+
+  <header class="shellbar">
+    <div class="shell-title">
+      <strong>SAP Troubleshooting Hub</strong>
+      <span data-i18n="subtitle">S/4HANA, Sécurité, RFC, HANA, STMS, SM37 &amp; Diagnostics iRPA</span>
+    </div>
+    <div class="shell-actions">
+      <button type="button" class="nav-link" onclick="openModal('proModal', 'proPwdInput')" data-i18n="proAccess">Accès Pro</button>
+      <button type="button" class="nav-link" onclick="openModal('adminModal', 'adminPwdInput')" data-i18n="adminAccess">Administration</button>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <div id="adminBanner" class="admin-banner" style="display:none">
+      <span>🛠️ <strong data-i18n="adminActive">Mode Administration actif</strong></span>
+      <div class="admin-btns">
+        <label class="btn btn-primary" style="cursor:pointer">
+          📥 <span data-i18n="importBtn">Importer CSV / JSON</span>
+          <input type="file" id="importFile" accept=".csv,.json" onchange="handleImport(event)" hidden>
+        </label>
+        <button type="button" class="btn btn-secondary" onclick="logoutAdmin()" data-i18n="logoutBtn">Quitter Admin</button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span>🔍</span>
+      <input id="searchInput" type="text" data-i18n-ph="searchPh" placeholder="Filtrer par code, transaction, symptôme ou note SAP..." oninput="resetAndRender()">
+      <button type="button" id="micBtn" class="mic-btn" onclick="startVoiceSearch()">🎤 <span id="micLabel" data-i18n="micSpeak">Parler</span></button>
+    </div>
+    <div id="voiceStatus" class="voice-status"></div>
+
+    <nav class="tabs-bar" id="tabsBar">
+      <button type="button" class="fiori-tab active" data-silo="all" onclick="selectSilo('all', this)"><span data-i18n="siloAll">Tous</span> (<span id="cnt-all">0</span>)</button>
+      <button type="button" class="fiori-tab" data-silo="s4" onclick="selectSilo('s4', this)">SAP S/4HANA (<span id="cnt-s4">0</span>)</button>
+      <button type="button" class="fiori-tab" data-silo="basis" onclick="selectSilo('basis', this)">NetWeaver &amp; Basis (<span id="cnt-basis">0</span>)</button>
+      <button type="button" class="fiori-tab" data-silo="sec" onclick="selectSilo('sec', this)">SAP Security (<span id="cnt-sec">0</span>)</button>
+      <button type="button" class="fiori-tab" data-silo="irpa" onclick="selectSilo('irpa', this)">SAP BTP &amp; iRPA (<span id="cnt-irpa">0</span>)</button>
+    </nav>
+
+    <div class="fcl-grid" id="fclGrid">
+      <div class="card">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:26%" data-i18n="colCode">Code / Composant</th>
+              <th style="width:36%" data-i18n="colCause">Symptôme / Cause</th>
+              <th style="width:38%" data-i18n="colAction">Action immédiate</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="3" class="empty-cell" data-i18n="loading">Chargement des diagnostics SAP...</td></tr>
+          </tbody>
+        </table>
+        <div class="pagination" id="paginationBar"></div>
+      </div>
+
+      <aside class="card detail-card" id="detailPane" style="display:none">
+        <div class="detail-head">
+          <strong id="detailTitle" class="code-link"></strong>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-primary" id="copyBtn" onclick="copyProcedure()" data-i18n="copyBtn">📋 Copier</button>
+            <button type="button" class="btn btn-secondary" onclick="closeDetail()">✕</button>
+          </div>
+        </div>
+        <div class="detail-body">
+          <div class="pill" id="detailMeta"></div>
+          <p><strong data-i18n="lblCause">Cause :</strong> <span id="detailCause"></span></p>
+          <h4 data-i18n="stepsTitle">Étapes de résolution :</h4>
+          <div id="detailSteps" class="steps-box"></div>
+          <pre id="detailSnippet" style="display:none"></pre>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div id="proModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box">
+      <h3>SAP Troubleshooting Hub Pro</h3>
+      <input type="password" id="proPwdInput" onkeydown="if(event.key==='Enter')verifyPro()" data-i18n-ph="proCodePh" placeholder="Code Pro (ex: SAP-PRO-2027)">
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('proModal').style.display='none'" data-i18n="cancelBtn">Annuler</button>
+        <button type="button" class="btn btn-primary" onclick="verifyPro()" data-i18n="activateBtn">Activer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box">
+      <h3>Administration SAP Hub</h3>
+      <input type="password" id="adminPwdInput" onkeydown="if(event.key==='Enter')verifyAdmin()" placeholder="Mot de passe Admin">
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('adminModal').style.display='none'" data-i18n="cancelBtn">Annuler</button>
+        <button type="button" class="btn btn-primary" onclick="verifyAdmin()" data-i18n="activateBtn">Activer</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
