@@ -36,14 +36,17 @@
     .kpi-name{font-size:.82rem;font-weight:600}
     .kpi-val{font-size:1.05rem;font-weight:700;color:var(--sap-blue)}
     .filter-row{display:grid;grid-template-columns:230px 1fr auto auto;gap:10px;align-items:center}
-    select,input[type="text"],input[type="password"]{padding:9px 12px;border:1px solid var(--sap-border);border-radius:7px;font-size:.9rem;font-family:inherit;color:var(--sap-text);background:#fff}
-    .btn{padding:8px 14px;border-radius:7px;border:1px solid var(--sap-border);background:#fff;color:var(--sap-text);font-weight:600;font-size:.85rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    select,input[type="text"],input[type="password"],textarea{padding:9px 12px;border:1px solid var(--sap-border);border-radius:7px;font-size:.9rem;font-family:inherit;color:var(--sap-text);background:#fff;width:100%}
+    .btn{padding:8px 13px;border-radius:7px;border:1px solid var(--sap-border);background:#fff;color:var(--sap-text);font-weight:600;font-size:.84rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+    .btn:hover{border-color:var(--sap-blue);color:var(--sap-blue)}
     .btn-primary{background:var(--sap-blue);border-color:var(--sap-blue);color:#fff}
+    .btn-primary:hover{background:var(--sap-dark);color:#fff}
     .btn-secondary{background:#f1f5f9}
     .pro-banner{background:#f0f7ff;border:1px solid #bfdbfe;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
     .guide-card{background:#fff;border:1px solid var(--sap-border);border-radius:10px;padding:16px 18px;margin-bottom:12px}
     .guide-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
     .badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .card-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
     .b-comp{background:#ebf5ff;color:var(--sap-dark);font-weight:700;font-size:.78rem;padding:4px 9px;border-radius:6px}
     .b-code{background:#fff1f2;color:#be123c;font-weight:700;font-size:.78rem;padding:4px 9px;border-radius:6px;font-family:monospace}
     .b-tip{background:var(--sap-green-bg);color:var(--sap-green-txt);border:1px solid var(--sap-green-bd);font-weight:600;font-size:.78rem;padding:4px 10px;border-radius:6px}
@@ -55,10 +58,13 @@
     .pagination{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:.88rem;color:var(--sap-muted)}
     .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
     .modal-box{background:#fff;padding:22px;border-radius:10px;width:100%;max-width:520px;max-height:88vh;overflow-y:auto}
+    .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
     .faq-item{border-bottom:1px solid var(--sap-border);padding:12px 0}
     .faq-item:last-child{border-bottom:none}
+    .toast{position:fixed;bottom:18px;right:18px;background:#1d2d3e;color:#fff;padding:9px 15px;border-radius:8px;font-size:.86rem;opacity:0;pointer-events:none;transition:.2s;z-index:80}
+    .toast.show{opacity:1}
     footer{max-width:1340px;margin:28px auto 24px;padding:16px 24px;border-top:1px solid var(--sap-border);color:var(--sap-muted);font-size:.84rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-    @media(max-width:820px){.filter-row{grid-template-columns:1fr}}
+    @media(max-width:820px){.filter-row,.admin-grid{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -123,3 +129,332 @@
 
       <div class="card pro-banner" id="proBanner">
         <div>
+          <strong data-i18n="freeModeTitle">Mode Découverte Gratuit (20 fiches débloquées)</strong><br>
+          <small style="color:var(--sap-muted)" data-i18n="freeModeSub">Débloquez toutes les résolutions SAP S/4HANA, Sécurité NetWeaver, ST22/SU53/RFC/SM58 &amp; iRPA.</small>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary" onclick="openModal('proOffersModal')" data-i18n="seeOffers">Voir les offres Pro</button>
+          <button type="button" class="btn" onclick="openModal('proCodeModal','proPwdInput')" data-i18n="enterCode">Saisir mon code Pro</button>
+        </div>
+      </div>
+
+      <div id="guidesList"></div>
+      <div class="pagination" id="paginationBar"></div>
+    </section>
+
+    <section id="view-faq" style="display:none">
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--sap-blue)" data-i18n="faqTitle">FAQ &amp; Méthodes de Diagnostic SAP</h2>
+        <div class="faq-item"><h4>ST22 — Analyser un dump ABAP</h4><p>1. Ouvrir <strong>ST22</strong> et filtrer par date/utilisateur.<br>2. Noter l'erreur et le programme.<br>3. Repérer la ligne exacte dans l'extrait du code source.<br>4. Rechercher la SAP Note associée avant toute correction.</p><button type="button" class="btn btn-secondary" onclick="switchView('guides',document.getElementById('nav-guides'));quickSearch('ST22')">Voir les fiches ST22</button></div>
+        <div class="faq-item"><h4>SU53 / STAUTHTRACE — Refus d'autorisation</h4><p>1. Exécuter <code>/nSU53</code> juste après le blocage.<br>2. Relever l'objet d'autorisation et les valeurs.<br>3. Activer <strong>STAUTHTRACE</strong> puis ajuster le rôle dans <strong>PFCG</strong>.</p><button type="button" class="btn btn-secondary" onclick="switchView('guides',document.getElementById('nav-guides'));quickSearch('SU53')">Voir les fiches SU53</button></div>
+        <div class="faq-item"><h4>SM58 / SMQ1 / SMGW — Interfaces RFC</h4><p>1. Tester la destination dans <strong>SM59</strong>.<br>2. Vérifier les appels tRFC dans <strong>SM58</strong> et qRFC dans <strong>SMQ1 / SMQ2</strong>.<br>3. Contrôler la passerelle dans <strong>SMGW</strong>.</p><button type="button" class="btn btn-secondary" onclick="switchView('guides',document.getElementById('nav-guides'));quickSearch('SM58')">Voir les fiches SM58</button></div>
+        <div class="faq-item"><h4>ST05 / ST12 — Performance SQL &amp; SAP HANA</h4><p>1. Activer une trace SQL dans <strong>ST05</strong>.<br>2. Analyser le plan d'exécution.<br>3. Vérifier la mémoire HANA dans <strong>DBACOCKPIT</strong>.</p></div>
+      </div>
+    </section>
+
+    <section id="view-admin" style="display:none">
+      <div class="card" id="adminLoginCard">
+        <h2 style="margin-top:0;color:var(--sap-blue)">Administration — Authentification</h2>
+        <p style="color:var(--sap-muted)">Saisissez le mot de passe administrateur pour gérer les fiches (PostgreSQL).</p>
+        <div style="display:flex;gap:10px;max-width:440px">
+          <input type="password" id="adminPwdInput" onkeydown="if(event.key==='Enter')loginAdmin()" placeholder="Mot de passe Admin">
+          <button type="button" class="btn btn-primary" onclick="loginAdmin()">Connexion</button>
+        </div>
+      </div>
+      <div id="adminPanel" style="display:none">
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div><strong>🛠️ Mode Administration actif</strong><br><small id="importStatus" style="color:var(--sap-muted)">Gestion et importation des fiches vers PostgreSQL Neon.</small></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <label class="btn btn-primary" style="cursor:pointer">📥 Importer CSV / JSON vers Base<input type="file" accept=".csv,.json" onchange="handleDbImport(event)" hidden></label>
+            <button type="button" class="btn" onclick="exportCsv()">📤 Exporter CSV</button>
+            <button type="button" class="btn btn-secondary" onclick="logoutAdmin()">Déconnexion</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;color:var(--sap-blue)">Ajouter une fiche dans la base</h3>
+          <div class="admin-grid">
+            <input type="text" id="newId" placeholder="ID (ex: ST22-99)">
+            <input type="text" id="newComp" placeholder="Composant (ex: NetWeaver & Basis)">
+            <input type="text" id="newSec" placeholder="Section (ex: 2.1)">
+            <input type="text" id="newCode" placeholder="Code erreur / T-Code (ex: TIME_OUT)">
+            <input type="text" id="newTitle" placeholder="Titre de la fiche">
+            <input type="text" id="newNotes" placeholder="Notes SAP (ex: 25528)">
+            <textarea id="newSymp" rows="2" placeholder="Symptôme"></textarea>
+            <textarea id="newCause" rows="2" placeholder="Cause"></textarea>
+            <textarea id="newRes" rows="3" placeholder="Étapes de résolution" style="grid-column:1/-1"></textarea>
+          </div>
+          <button type="button" class="btn btn-primary" style="margin-top:10px" onclick="addSingleGuide()">Enregistrer la fiche</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <footer>
+    <div>
+      <strong>Troubleshooting Hub 4 HANA®</strong> — Édité à titre personnel par M. El Mekki Ennoury (accès gratuit en lancement).
+      Service distinct de l'association <a href="https://github.io" target="_blank" rel="noopener" style="color:var(--sap-blue);font-weight:600;text-decoration:none">S4H CLUB ↗</a>.
+      <br><small>SAP, S/4HANA et Fiori sont des marques de SAP SE.</small>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button type="button" class="btn btn-secondary" onclick="openModal('legalModal')">Mentions légales</button>
+      <button type="button" class="btn btn-secondary" onclick="openModal('privacyModal')">Données personnelles</button>
+    </div>
+  </footer>
+
+  <div id="proOffersModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box">
+      <h3 style="margin-top:0;color:var(--sap-blue)">Offres Troubleshooting Hub 4 HANA®</h3>
+      <p><strong>Accès Découverte (0 €) :</strong> 20 fiches terrain débloquées, recherche par code erreur, T-Code ou symptôme.</p>
+      <p><strong>Accès Complet Individuel :</strong> Accès illimité à toutes les résolutions SAP S/4HANA, Security, RFC/SM58 &amp; iRPA (tarif indicatif : 29 € TTC/mois ou 249 € TTC/an).</p>
+      <p><strong>Licence Équipe / ESN :</strong> Accès partagé pour consultants et centres TMA (tarif indicatif : 690 € TTC/an).</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('proOffersModal').style.display='none'">Fermer</button>
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('proOffersModal').style.display='none';openModal('proCodeModal','proPwdInput')">Saisir un code Pro</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="proCodeModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box" style="max-width:400px">
+      <h3 style="margin-top:0;color:var(--sap-blue)">Activer l'Accès Pro</h3>
+      <input type="password" id="proPwdInput" onkeydown="if(event.key==='Enter')verifyPro()" placeholder="Code Pro (ex: SAP-PRO-2027)" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('proCodeModal').style.display='none'">Annuler</button>
+        <button type="button" class="btn btn-primary" onclick="verifyPro()">Activer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="legalModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box">
+      <h3 style="margin-top:0;color:var(--sap-blue)">Mentions légales</h3>
+      <p><strong>Éditeur :</strong> Troubleshooting Hub 4 HANA®, édité à titre personnel par M. El Mekki Ennoury, en phase de lancement (accès gratuit, aucune vente ouverte).</p>
+      <p><strong>Adresse :</strong> 5 Rue d'Einbeck, 94320 Thiais — <strong>E-mail :</strong> 1mimi.94320@gmail.com</p>
+      <p><strong>Hébergeurs :</strong> Render Services, Inc. (San Francisco, États-Unis) et Neon Inc. (base PostgreSQL).</p>
+      <p><strong>Marques :</strong> SAP, S/4HANA et Fiori sont des marques de SAP SE.</p>
+      <div style="text-align:right;margin-top:14px"><button type="button" class="btn btn-primary" onclick="document.getElementById('legalModal').style.display='none'">Fermer</button></div>
+    </div>
+  </div>
+
+  <div id="privacyModal" class="modal-bg" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box">
+      <h3 style="margin-top:0;color:var(--sap-blue)">Données personnelles (RGPD)</h3>
+      <p><strong>Responsable du traitement :</strong> M. El Mekki Ennoury (1mimi.94320@gmail.com). Aucun cookie publicitaire n'est déposé.</p>
+  <script>
+    let lang = localStorage.getItem('sap_hub_lang') || 'fr';
+    let allGuides = [];
+    let currentSilo = 'all';
+    let currentPage = 1;
+    const PAGE_SIZE = 40;
+    let proPwd = localStorage.getItem('sap_hub_pro') || '';
+    let adminPwd = localStorage.getItem('sap_hub_admin') || '';
+    let localVotes = JSON.parse(localStorage.getItem('sap_hub_votes') || '{}');
+
+    const FALLBACK_GUIDES = [
+      { id: 'ST22-01', composant: 'NetWeaver & Basis', section: '2.1', titre: 'Dépassement du temps d’exécution dialogue (TIME_OUT)', code_erreur: 'TIME_OUT', symptome: 'Arrêt brutal du traitement interactif après le délai max_runtime.', cause: 'Requête SQL non optimisée ou volume de données trop important en dialogue.', resolution: '1. Ouvrir ST22 et relever le programme et la ligne exacte.\n2. Lancer ST05 (SQL Trace) pour identifier les accès coûteux.\n3. Planifier le traitement en arrière-plan via SM36.', sap_notes: '25528', votes: 14 },
+      { id: 'SEC-01', composant: 'Sécurité & GRC', section: '3.1', titre: 'Contrôle d’autorisation en échec', code_erreur: 'SU53', symptome: 'Message indiquant l’absence d’autorisation lors de l’exécution d’une transaction.', cause: 'Objet d’autorisation manquant ou valeur de champ non couverte dans les rôles PFCG.', resolution: '1. Exécuter /nSU53 immédiatement après le blocage.\n2. Relever l’objet d’autorisation et les valeurs contrôlées.\n3. Activer STAUTHTRACE si plusieurs contrôles s’enchaînent, puis ajuster le rôle dans PFCG.', sap_notes: '1539556', votes: 19 },
+      { id: 'RFC-01', composant: 'NetWeaver & Basis', section: '2.4', titre: 'Appels tRFC asynchrones en échec dans SM58', code_erreur: 'SM58', symptome: 'Les données envoyées via RFC transactionnel n’arrivent pas dans le système cible.', cause: 'Erreur réseau, verrouillage de l’utilisateur technique ou erreur applicative cible.', resolution: '1. Ouvrir SM58 et lire le texte d’état.\n2. Tester la connexion et les droits dans SM59.\n3. Relancer l’unité LUW (F6) après correction.', sap_notes: '371068', votes: 11 },
+      { id: 'DA-00', composant: 'Desktop Agent', section: '1.1', titre: 'Problèmes généraux et redémarrage Agent', code_erreur: 'CCtxtRun2Dlg::OnGoToSocket', symptome: 'Problèmes de connexion, agent déjà connecté ou échec de redémarrage.', cause: 'Service Windows arrêté ou conflit de session utilisateur.', resolution: 'Vérifier que le service Windows "SAP Intelligent RPA Service" (CxAgent.exe) est démarré et relancer l’agent.', sap_notes: '3155610', votes: 9 }
+    ];
+
+    const I18N = {
+      fr: { subtitle: 'S/4HANA® • NetWeaver Security • ST22 / SU53 / RFC / SM58 • SAP Build Process Automation', localImport: 'Charger JSON', navGuides: 'Fiches', navFaq: 'FAQ & Diagnostics', navPro: 'Offres Pro', navAdmin: 'Administration', silosLbl: 'SILOS SAP :', allLbl: 'Tous', diagLbl: 'DIAGNOSTICS RAPIDES :', allComps: 'Tous les composants', searchPh: 'Rechercher un symptôme, ST22, SU53, RFC, SM58, une note SAP...', resetBtn: 'Réinitialiser', freeModeTitle: 'Mode Découverte Gratuit (20 fiches débloquées)', freeModeSub: 'Débloquez toutes les résolutions SAP S/4HANA, Sécurité NetWeaver, ST22/SU53/RFC/SM58 & iRPA.', seeOffers: 'Voir les offres Pro', enterCode: 'Saisir mon code Pro', faqTitle: 'FAQ & Méthodes de Diagnostic SAP' },
+      en: { subtitle: 'S/4HANA® • NetWeaver Security • ST22 / SU53 / RFC / SM58 • SAP Build Process Automation', localImport: 'Load JSON', navGuides: 'Guides', navFaq: 'FAQ & Diagnostics', navPro: 'Pro Plans', navAdmin: 'Administration', silosLbl: 'SAP SILOS:', allLbl: 'All', diagLbl: 'QUICK DIAGNOSTICS:', allComps: 'All components', searchPh: 'Search symptom, ST22, SU53, RFC, SM58, SAP Note...', resetBtn: 'Reset', freeModeTitle: 'Free Discovery Mode (20 unlocked guides)', freeModeSub: 'Unlock all SAP S/4HANA, NetWeaver Security, ST22/SU53/RFC/SM58 & iRPA resolutions.', seeOffers: 'View Pro Plans', enterCode: 'Enter my Pro Code', faqTitle: 'FAQ & SAP Diagnostic Methods' }
+    };
+
+    const EN_TERMS = [[/Ouvrir /g, 'Open '], [/Vérifier /g, 'Check '], [/Lancer /g, 'Run '], [/Exécuter /g, 'Execute '], [/Relever /g, 'Note '], [/Tester /g, 'Test '], [/Relancer /g, 'Restart '], [/Résolution réservée aux membres Pro\./g, 'Resolution reserved for Pro members.'], [/Dépassement du temps d’exécution/g, 'Dialog runtime exceeded'], [/Contrôle d’autorisation en échec/g, 'Failed authorization check']];
+
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); }
+    function tr(txt) { if (!txt || lang === 'fr') return txt || ''; let out = String(txt); EN_TERMS.forEach(([re, rep]) => { out = out.replace(re, rep); }); return out; }
+
+    function setLang(l) {
+      lang = l === 'en' ? 'en' : 'fr';
+      localStorage.setItem('sap_hub_lang', lang);
+      document.getElementById('btnFr').classList.toggle('active', lang === 'fr');
+      document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+      const d = I18N[lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (d[k]) el.textContent = d[k]; });
+      document.querySelectorAll('[data-i18n-ph]').forEach(el => { const k = el.getAttribute('data-i18n-ph'); if (d[k]) el.placeholder = d[k]; });
+      renderGuides();
+    }
+
+    function getSilo(g) {
+      const s = [g.composant, g.section, g.titre, g.code_erreur].join(' ').toLowerCase();
+      if (/agent|studio|irpa|btp|cloud factory|automation/.test(s)) return 'irpa';
+      if (/secur|sécur|su53|sm20|pfcg|su01|grc|ssl|snc|oauth/.test(s)) return 'sec';
+      if (/s\/4|s4|hana|acdoca|matdoc|fiori|odata|bapi|mm|sd|fi|co/.test(s)) return 's4';
+      return 'basis';
+    }
+
+    function switchView(view, btn) {
+      ['guides', 'faq', 'admin'].forEach(v => { document.getElementById('view-' + v).style.display = v === view ? 'block' : 'none'; });
+      document.querySelectorAll('.shell-nav .nav-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    function openModal(id, focusId) { document.getElementById(id).style.display = 'flex'; if (focusId) setTimeout(() => document.getElementById(focusId).focus(), 50); }
+    function setSilo(silo, btn) { currentSilo = silo; currentPage = 1; document.querySelectorAll('.silo-btn').forEach(b => b.classList.remove('active')); if (btn) btn.classList.add('active'); renderGuides(); }
+    function quickSearch(term) { document.getElementById('searchInput').value = term; currentPage = 1; renderGuides(); }
+    function resetFilters() { currentSilo = 'all'; currentPage = 1; document.getElementById('compSelect').value = ''; document.getElementById('searchInput').value = ''; document.querySelectorAll('.silo-btn').forEach((b, i) => b.classList.toggle('active', i === 0)); renderGuides(); }
+    function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+    function updateStatsAndComps() {
+      document.getElementById('navCount').textContent = allGuides.length;
+      const counts = {};
+      allGuides.forEach(g => { const c = g.composant || 'Autres modules SAP'; counts[c] = (counts[c] || 0) + 1; });
+      const sel = document.getElementById('compSelect');
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">${I18N[lang].allComps}</option>` + Object.keys(counts).sort().map(c => `<option value="${esc(c)}">${esc(c)} (${counts[c]})</option>`).join('');
+      sel.value = prev;
+      const topComps = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 11);
+      document.getElementById('kpiGrid').innerHTML = `<div class="kpi-tile ${!prev ? 'active' : ''}" onclick="document.getElementById('compSelect').value='';currentPage=1;renderGuides()"><span class="kpi-name">${lang === 'en' ? 'All' : 'Tous'}</span><span class="kpi-val">${allGuides.length}</span></div>` +
+        topComps.map(([name, cnt]) => `<div class="kpi-tile ${prev === name ? 'active' : ''}" onclick="document.getElementById('compSelect').value='${esc(name)}';currentPage=1;renderGuides()"><span class="kpi-name">${esc(name)}</span><span class="kpi-val">${cnt}</span></div>`).join('');
+    }
+    function renderGuides() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const comp = document.getElementById('compSelect').value;
+      const filtered = allGuides.filter(g => (!q && currentSilo !== 'all' ? getSilo(g) === currentSilo : true) && (!comp || g.composant === comp) && (!q || [g.id, g.composant, g.titre, g.code_erreur, g.symptome, g.cause, g.sap_notes].some(v => v && String(v).toLowerCase().includes(q))));
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const items = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+      const list = document.getElementById('guidesList');
+      list.innerHTML = !items.length ? `<div class="card" style="text-align:center;color:var(--sap-muted)">${lang === 'en' ? 'No matching guide found.' : 'Aucune fiche trouvée.'}</div>` : items.map(g => {
+        const vCount = (Number(g.votes) || 0) + (localVotes[g.id] ? 1 : 0);
+        return `
+        <article class="guide-card" id="fiche-${esc(g.id)}">
+          <div class="guide-top">
+            <div class="badges"><span class="b-comp">${esc(g.composant)} (${esc(g.section)})</span>${g.code_erreur ? `<span class="b-code">${esc(g.code_erreur)}</span>` : ''}${g.sap_notes ? `<span class="b-tip">SAP Note : ${esc(g.sap_notes)}</span>` : ''}</div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-secondary" onclick="voteGuide('${esc(g.id)}')">👍 ${vCount}</button>
+              <button type="button" class="btn btn-secondary" onclick="copyLink('${esc(g.id)}')">🔗 ${lang === 'en' ? 'Link' : 'Lien'}</button>
+              <button type="button" class="btn btn-secondary" onclick="copyText('${esc(g.id)}')">📋 ${lang === 'en' ? 'Copy' : 'Copier'}</button>
+            </div>
+          </div>
+          <h3 class="guide-title">${esc(tr(g.titre))}</h3>
+          <div class="guide-meta"><strong>${lang === 'en' ? 'Symptom' : 'Symptôme'} :</strong> ${esc(tr(g.symptome))} — <strong>Cause :</strong> ${esc(tr(g.cause))}</div>
+          <div class="guide-res ${g.locked ? 'locked' : ''}">${esc(tr(g.resolution))}</div>
+          ${g.code_snippet && !g.locked ? `<pre>${esc(g.code_snippet)}</pre>` : ''}
+        </article>`;
+      }).join('');
+      document.getElementById('paginationBar').innerHTML = `<span>${filtered.length} ${lang === 'en' ? 'guides' : 'fiches'} — Page ${currentPage} / ${totalPages}</span><div style="display:flex;gap:8px"><button type="button" class="btn" ${currentPage <= 1 ? 'disabled' : ''} onclick="currentPage--;renderGuides()">◀</button><button type="button" class="btn" ${currentPage >= totalPages ? 'disabled' : ''} onclick="currentPage++;renderGuides()">▶</button></div>`;
+    }
+
+    function voteGuide(id) {
+      if (localVotes[id]) return showToast(lang === 'en' ? 'Already voted!' : 'Vote déjà enregistré !');
+      localVotes[id] = true;
+      localStorage.setItem('sap_hub_votes', JSON.stringify(localVotes));
+      renderGuides();
+      showToast(lang === 'en' ? '👍 Vote recorded!' : '👍 Vote enregistré !');
+    }
+
+    function copyLink(id) {
+      const url = `${location.origin}${location.pathname}#fiche-${id}`;
+      navigator.clipboard.writeText(url);
+      showToast(lang === 'en' ? '🔗 Direct link copied!' : '🔗 Lien direct copié !');
+    }
+
+    function copyText(id) {
+      const g = allGuides.find(x => String(x.id) === String(id));
+      if (!g) return;
+      navigator.clipboard.writeText(`${g.titre}\n\n${g.resolution}`);
+      showToast(lang === 'en' ? '📋 Resolution copied!' : '📋 Résolution copiée !');
+    }
+
+    function startVoice() { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return alert('Recherche vocale non supportée.'); const rec = new SR(); rec.lang = lang === 'en' ? 'en-US' : 'fr-FR'; rec.onresult = e => { document.getElementById('searchInput').value = e.results[0][0].transcript.trim(); currentPage = 1; renderGuides(); }; rec.start(); }
+
+    function parseCsv(text) {
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      const sep = lines[0].includes(';') ? ';' : ',';
+      const out = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+        if (cols.length >= 4) out.push({ id: cols[0], composant: cols[1], section: cols[2], titre: cols[3], code_erreur: cols[4] || null, symptome: cols[5] || '', cause: cols[6] || '', resolution: cols[7] || '', sap_notes: cols[8] || null });
+      }
+      return out;
+    }
+
+    async function handleLocalFile(event) { const f = event.target.files[0]; if (!f) return; const txt = await f.text(); allGuides = f.name.endsWith('.json') ? JSON.parse(txt) : parseCsv(txt); updateStatsAndComps(); renderGuides(); showToast(`✅ ${allGuides.length} fiches chargées !`); }
+
+    async function verifyPro() {
+      const pwd = document.getElementById('proPwdInput').value.trim();
+      const r = await fetch('/api/pro/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pwd }) });
+      if (r.ok) { proPwd = pwd; localStorage.setItem('sap_hub_pro', pwd); document.getElementById('proCodeModal').style.display = 'none'; loadGuides(); showToast('✅ Accès Pro activé !'); } else alert('Code Pro invalide.');
+    }
+
+    async function loginAdmin() {
+      const pwd = document.getElementById('adminPwdInput').value.trim();
+      const r = await fetch('/api/admin/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pwd }) });
+      if (r.ok) { adminPwd = pwd; localStorage.setItem('sap_hub_admin', pwd); document.getElementById('adminLoginCard').style.display = 'none'; document.getElementById('adminPanel').style.display = 'block'; loadGuides(); } else alert('Mot de passe Admin invalide.');
+    }
+
+    function logoutAdmin() { adminPwd = ''; localStorage.removeItem('sap_hub_admin'); document.getElementById('adminPanel').style.display = 'none'; document.getElementById('adminLoginCard').style.display = 'block'; loadGuides(); }
+
+    async function addSingleGuide() {
+      const item = {
+        id: document.getElementById('newId').value.trim(),
+        composant: document.getElementById('newComp').value.trim() || 'NetWeaver & Basis',
+        section: document.getElementById('newSec').value.trim() || '1.0',
+        code_erreur: document.getElementById('newCode').value.trim() || null,
+        titre: document.getElementById('newTitle').value.trim(),
+        sap_notes: document.getElementById('newNotes').value.trim() || null,
+        symptome: document.getElementById('newSymp').value.trim(),
+        cause: document.getElementById('newCause').value.trim(),
+        resolution: document.getElementById('newRes').value.trim()
+      };
+      if (!item.id || !item.titre || !item.resolution) return alert('Renseignez au minimum ID, Titre et Résolution.');
+      const r = await fetch('/api/guides/import', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPwd }, body: JSON.stringify({ guides: [item] }) });
+      if (r.ok) { showToast('✅ Fiche enregistrée dans Neon !'); loadGuides(); } else alert('Erreur enregistrement.');
+    }
+
+    async function handleDbImport(event) {
+      const f = event.target.files[0]; if (!f) return;
+      const txt = await f.text();
+      const list = f.name.endsWith('.json') ? JSON.parse(txt) : parseCsv(txt);
+      const status = document.getElementById('importStatus');
+      let done = 0;
+      for (let i = 0; i < list.length; i += 500) {
+        const chunk = list.slice(i, i + 500);
+        const r = await fetch('/api/guides/import', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPwd }, body: JSON.stringify({ guides: chunk }) });
+        if (!r.ok) { status.textContent = 'Erreur lors de l’importation.'; return; }
+        done += chunk.length;
+        status.textContent = `Importation en cours : ${done} / ${list.length} fiches...`;
+      }
+      status.textContent = `✅ ${done} fiches enregistrées dans PostgreSQL Neon !`;
+      loadGuides();
+    }
+
+    function exportCsv() {
+      const header = 'ID;Composant;Section;Titre;Code;Symptome;Cause;Resolution;Notes';
+      const rows = allGuides.map(g => [g.id, g.composant, g.section, g.titre, g.code_erreur, g.symptome, g.cause, g.resolution, g.sap_notes].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'export_sap_hub.csv';
+      a.click();
+    }
+
+    async function loadGuides() {
+      try {
+        const headers = {};
+        if (proPwd) headers['x-pro-password'] = proPwd;
+        if (adminPwd) headers['x-admin-password'] = adminPwd;
+        const r = await fetch('/api/guides', { headers });
+        const data = await r.json();
+        allGuides = Array.isArray(data) && data.length ? data : FALLBACK_GUIDES;
+      } catch { allGuides = FALLBACK_GUIDES; }
+      if (proPwd || adminPwd) document.getElementById('proBanner').style.display = 'none';
+      if (adminPwd) { document.getElementById('adminLoginCard').style.display = 'none'; document.getElementById('adminPanel').style.display = 'block'; }
+      updateStatsAndComps();
+      setLang(lang);
+      if (location.hash.startsWith('#fiche-')) {
+        const targetId = decodeURIComponent(location.hash.replace('#fiche-', ''));
+        document.getElementById('searchInput').value = targetId;
+        renderGuides();
+      }
+    }
+
+    loadGuides();
+  </script>
+</body>
+</html>
