@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: sap-troubleshooting-hub
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: PRO_PASSWORD
+        value: SAP-PRO-2027
+      - key: ADMIN_PASSWORD
+        value: SAP-ADMIN-2027
